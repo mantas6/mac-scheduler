@@ -27,6 +27,14 @@ func init() {
 		{"help", "Show help for mac-scheduler or a command", runHelp},
 		{"version", "Print the version", runVersion},
 		{"validate", "Check the config file and list its units", runValidate},
+		{"daemon", "Run the daemon in the foreground (started by launchd)", runDaemon},
+		{"status", "Show the daemon and the state of every unit", runStatus},
+		{"logs", "Print or follow a unit's log, or the daemon's", runLogs},
+		{"exec", "Run one unit's command now, as the daemon would", runExec},
+		{"reload", "Check the config and tell the daemon to reload it", runReload},
+		{"restart", "Restart the daemon through launchd", runRestart},
+		{"install", "Set up the daemon as a login service (no root needed)", runInstall},
+		{"uninstall", "Stop the login service and remove it", runUninstall},
 	}
 }
 
