@@ -1,3 +1,3 @@
 module github.com/mantas6/mac-scheduler
 
-go 1.27.4
+go 1.25.0
