@@ -109,6 +109,10 @@ func (c *core) apply(specs []Spec, now time.Time) {
 				e.st.Anchor = now
 				c.plan(e)
 				c.dirty = true
+			} else if !e.pending {
+				// A changed time zone leaves the signature alone but moves
+				// the slot.
+				c.refresh(e)
 			}
 			continue
 		}
@@ -158,7 +162,7 @@ func (c *core) tick(now time.Time) ([]action, time.Time) {
 		case e.pending:
 			acts = c.dispatch(e, now, now, acts)
 		case now.Sub(e.fireAt) <= grace:
-			acts = c.dispatch(e, e.slot, now, acts)
+			acts = c.dispatch(e, c.latestSlot(e, now), now, acts)
 		case e.spec.Persistent:
 			e.pending = true
 			e.fireAt = now.Add(c.catchupDelay + time.Duration(catchups)*c.catchupStagger + c.jitter(e))
@@ -180,6 +184,20 @@ func (c *core) tick(now time.Time) ([]action, time.Time) {
 	// starts any of them: a crash mid-run cannot repeat an occurrence.
 	c.flush()
 	return acts, c.next()
+}
+
+// latestSlot returns the newest occurrence at or before now, counting from
+// e.slot. After a short sleep several occurrences of a frequent timer can lie
+// inside the grace period; they collapse into one run instead of a burst.
+func (c *core) latestSlot(e *entry, now time.Time) time.Time {
+	slot := e.slot
+	for {
+		next := e.spec.Schedule.Next(slot)
+		if next.IsZero() || next.After(now) {
+			return slot
+		}
+		slot = next
+	}
 }
 
 func (c *core) dispatch(e *entry, anchor, now time.Time, acts []action) []action {

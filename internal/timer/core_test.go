@@ -688,3 +688,60 @@ func TestNoMonotonicReadingsStored(t *testing.T) {
 		}
 	}
 }
+
+func TestSlotsInsideGraceCollapse(t *testing.T) {
+	store := state.NewMemStore()
+	c := newTestCore(t, store)
+	fr := runnertest.NewFake()
+	c.apply([]Spec{{Name: "a", Schedule: everySched(t, 10*time.Second)}}, t0)
+
+	// Ten occurrences have passed, all of them still inside the grace.
+	now := t0.Add(100 * time.Second)
+	runs := 0
+	for range 20 {
+		acts, _ := c.tick(now)
+		for _, p := range startAll(t, c, fr, acts, now) {
+			runs++
+			p.Exit(0)
+			c.finished("a", c.timers["a"].runID, p.Result(), now)
+		}
+	}
+	if runs != 1 {
+		t.Errorf("%d runs after a 100s gap, want 1", runs)
+	}
+	if got, want := loadState(t, store, "a").Anchor, now; !got.Equal(want) {
+		t.Errorf("anchor = %v, want the newest occurrence %v", got, want)
+	}
+	if got, want := statusOf(t, c, "a").NextRun, now.Add(10*time.Second); !got.Equal(want) {
+		t.Errorf("next run = %v, want %v", got, want)
+	}
+}
+
+func TestTimezoneChangeOnApplyMovesSlot(t *testing.T) {
+	berlin, err := time.LoadLocation("Europe/Berlin")
+	if err != nil {
+		t.Skip(err)
+	}
+	newYork, err := time.LoadLocation("America/New_York")
+	if err != nil {
+		t.Skip(err)
+	}
+	in := func(loc *time.Location) schedule.Schedule {
+		s, err := schedule.ParseCron("0 9 * * *", func() *time.Location { return loc })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	c := newTestCore(t, state.NewMemStore())
+	// 05:00 UTC: before 09:00 in both zones.
+	now := at("05:00:00")
+	c.apply([]Spec{{Name: "a", Schedule: in(berlin)}}, now)
+	if got, want := statusOf(t, c, "a").NextRun, time.Date(2026, 3, 2, 9, 0, 0, 0, berlin); !got.Equal(want) {
+		t.Fatalf("next run = %v, want %v", got, want)
+	}
+	c.apply([]Spec{{Name: "a", Schedule: in(newYork)}}, now)
+	if got, want := statusOf(t, c, "a").NextRun, time.Date(2026, 3, 2, 9, 0, 0, 0, newYork); !got.Equal(want) {
+		t.Errorf("next run after the zone change = %v, want %v", got, want)
+	}
+}
