@@ -1,0 +1,37 @@
+[daemon]
+shell           = "/bin/zsh"
+interactive     = true
+log_max_mb      = 5
+log_keep        = 0
+catchup_delay   = "2m"
+catchup_stagger = "0s"
+
+[timer.backup]
+description  = "Nightly backup"
+command      = "restic backup ~/Documents"
+cron         = "0 3 * * *"
+timezone     = "Europe/Vilnius"
+persistent   = true
+random_delay = "15m"
+timeout      = "1d"
+enabled      = false
+working_dir  = "~/backups"
+env          = { RESTIC_REPOSITORY = "$HOME/backup", _X1 = "" }
+interactive  = false
+stop_timeout = "20s"
+
+[timer.mail-sync]
+every   = "15m"
+command = "mbsync -a"
+
+[service.syncthing]
+description       = "File sync"
+command           = "syncthing serve --no-browser"
+restart           = "on-failure"
+restart_delay     = "2s"
+restart_max_delay = "2s"
+enabled           = true
+working_dir       = "/opt/sync"
+env               = {}
+interactive       = false
+stop_timeout      = "1s"

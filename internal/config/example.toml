@@ -1,0 +1,55 @@
+# mac-scheduler configuration.
+#
+# Timers run a command on a schedule; services are kept running. Both run
+# through your login shell, so commands see the same PATH as a terminal.
+# The examples below are commented out: remove the leading "#" from a unit's
+# lines to enable it, then run "mac-scheduler validate" to check the file.
+#
+# Durations are written like "90s", "15m", "2h30m" or "1d".
+
+[daemon]
+# Login shell override, as an absolute path. Empty: looked up from the user database.
+shell = ""
+# Default for every unit: also start the shell with -i so ~/.zshrc is read.
+interactive = false
+# A unit log is rotated when it grows past this many megabytes.
+log_max_mb = 10
+# Rotated log files kept per unit. 0 keeps none.
+log_keep = 3
+# Wait after start or wake before running missed persistent timers.
+catchup_delay = "1m"
+# Gap between several catch-up runs.
+catchup_stagger = "10s"
+
+# A timer on a cron schedule, with every option shown.
+#[timer.backup]
+#description = "Nightly backup"                    # optional
+#command = "restic backup ~/Documents"             # required; run by the login shell
+#cron = "0 3 * * *"                                # set exactly one of cron and every
+#timezone = "Europe/Vilnius"                       # cron only; default: the system zone
+#persistent = true                                 # run once after start or wake if a run was missed
+#random_delay = "15m"                              # random extra delay per run; default 0
+#timeout = "2h"                                    # stop the run after this long; default 0, no limit
+#enabled = true                                    # false keeps the timer defined but never runs it
+#working_dir = "~"                                 # absolute or ~-relative; default "~"
+#env = { RESTIC_REPOSITORY = "$HOME/backup" }      # values are expanded by the shell
+#interactive = false                               # default: [daemon] interactive
+#stop_timeout = "10s"                              # SIGTERM to SIGKILL grace, at most 20s
+
+# A timer on a fixed interval.
+#[timer.mail-sync]
+#every = "15m"                                     # at least 10s
+#command = "mbsync -a"                             # required
+
+# A service: started with the daemon and restarted when it exits.
+#[service.syncthing]
+#description = "File sync"                         # optional
+#command = "syncthing serve --no-browser"          # required; run by the login shell
+#restart = "always"                                # "always" (default) or "on-failure"
+#restart_delay = "1s"                              # first step of the restart backoff
+#restart_max_delay = "1m"                          # cap on the restart backoff
+#enabled = true                                    # false keeps the service defined but never starts it
+#working_dir = "~"                                 # absolute or ~-relative; default "~"
+#env = {}                                          # values are expanded by the shell
+#interactive = false                               # default: [daemon] interactive
+#stop_timeout = "10s"                              # SIGTERM to SIGKILL grace, at most 20s

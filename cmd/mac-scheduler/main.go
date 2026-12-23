@@ -26,6 +26,7 @@ func init() {
 	commands = []command{
 		{"help", "Show help for mac-scheduler or a command", runHelp},
 		{"version", "Print the version", runVersion},
+		{"validate", "Check the config file and list its units", runValidate},
 	}
 }
 
