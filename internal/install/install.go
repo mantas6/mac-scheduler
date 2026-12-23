@@ -26,7 +26,9 @@ const Label = "local.mac-scheduler"
 
 const launchctl = "/bin/launchctl"
 
-const bootstrapRetries = 5
+// bootstrapRetries, at one pause each, has to outlast the old daemon's
+// shutdown, which launchd allows ExitTimeOut (30s) for.
+const bootstrapRetries = 35
 
 // bootstrapPause is a variable so that tests do not have to wait.
 var bootstrapPause = time.Second
