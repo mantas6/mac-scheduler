@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // ErrLocked is wrapped by Acquire when another open file holds the lock.
@@ -23,6 +24,11 @@ var ErrLocked = errors.New("already locked")
 type Lock struct {
 	f *os.File
 }
+
+const (
+	acquireRetries = 5
+	acquirePause   = 20 * time.Millisecond
+)
 
 // Acquire takes an exclusive, non-blocking lock on path, creating the file
 // and its parent directories as needed, and records the current pid in it.
@@ -37,7 +43,15 @@ func Acquire(path string) (*Lock, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := flock(f, syscall.LOCK_EX|syscall.LOCK_NB); err != nil {
+	err = flock(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	// Holder probes with a shared lock for an instant; without a short retry
+	// a status command running at the wrong moment would make the daemon
+	// believe another instance is running.
+	for try := 0; try < acquireRetries && errors.Is(err, syscall.EWOULDBLOCK); try++ {
+		time.Sleep(acquirePause)
+		err = flock(f, syscall.LOCK_EX|syscall.LOCK_NB)
+	}
+	if err != nil {
 		defer f.Close()
 		if errors.Is(err, syscall.EWOULDBLOCK) {
 			if pid, perr := readPID(f); perr == nil && pid > 0 {
