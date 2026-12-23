@@ -20,6 +20,13 @@ var (
 	envKeyRE   = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
+// reservedNames are log files the daemon and launchd already write next to
+// the unit logs, which are named <unit>.log.
+var reservedNames = map[string]string{
+	"daemon":  "the daemon's own log",
+	"launchd": "the log launchd writes for the daemon",
+}
+
 // validator turns a rawFile into a Config, collecting problems instead of
 // stopping at the first.
 type validator struct {
@@ -85,6 +92,9 @@ func (v *validator) daemon(r *rawDaemon) Daemon {
 func (v *validator) unit(prefix, name string, r *rawUnit, d Daemon) Unit {
 	if !unitNameRE.MatchString(name) {
 		v.addf(prefix, "invalid name %q: use 1 to 64 characters from a-z, 0-9, \"-\" and \"_\", starting with a letter or digit", name)
+	}
+	if what, ok := reservedNames[name]; ok {
+		v.addf(prefix, "name %q is reserved: its log file would be %s", name, what)
 	}
 	u := Unit{Name: name}
 	if r.Command == nil {

@@ -273,6 +273,10 @@ func TestProblems(t *testing.T) {
 		{"same name as timer and service",
 			"[timer.sync]\ncommand = \"x\"\nevery = \"1h\"\n[service.sync]\ncommand = \"y\"\n",
 			[]string{`service.sync: name "sync" is also used by timer.sync; timers and services share one namespace`}},
+		{"reserved name", "[service.daemon]\ncommand = \"x\"\n",
+			[]string{`service.daemon: name "daemon" is reserved: its log file would be the daemon's own log`}},
+		{"reserved launchd name", "[timer.launchd]\ncommand = \"x\"\nevery = \"1m\"\n",
+			[]string{`timer.launchd: name "launchd" is reserved: its log file would be the log launchd writes for the daemon`}},
 
 		// Command.
 		{"command missing", "[service.a]\n",
