@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -15,18 +16,28 @@ import (
 // helperEnv switches the test binary into a child-process mode; see TestMain.
 const helperEnv = "LOCK_TEST_HELPER"
 
+// block waits to be killed. A bare select{} would be reported by the runtime
+// as a deadlock and end the helper early.
+func block() {
+	time.Sleep(time.Hour)
+}
+
 func TestMain(m *testing.M) {
 	switch os.Getenv(helperEnv) {
 	case "hold":
-		if _, err := Acquire(os.Args[len(os.Args)-1]); err != nil {
+		l, err := Acquire(os.Args[len(os.Args)-1])
+		if err != nil {
 			fmt.Fprintln(os.Stderr, err)
 			os.Exit(1)
 		}
 		fmt.Println("ready")
-		select {}
+		block()
+		// Keeps the lock's file from being finalized, which would close it
+		// and drop the lock while the parent still expects it held.
+		runtime.KeepAlive(l)
 	case "sleep":
 		fmt.Println("ready")
-		select {}
+		block()
 	}
 	os.Exit(m.Run())
 }
