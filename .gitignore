@@ -1,0 +1,4 @@
+/mac-scheduler
+/dist/
+*.test
+*.out
