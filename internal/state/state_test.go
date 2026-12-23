@@ -142,9 +142,12 @@ func TestSaveStripsMonotonic(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		// == compares the monotonic reading too, so it only holds once stripped.
-		if got["t"].Anchor != now.Round(0) || got["t"].LastStart != now.Round(0) {
-			t.Errorf("%T: monotonic reading not stripped: %v", s, got["t"].Anchor)
+		// Location pointers differ after a JSON round trip, so compare the
+		// instant and look for the monotonic reading in the printed form.
+		for _, ts := range []time.Time{got["t"].Anchor, got["t"].FirstSeen, got["t"].LastStart} {
+			if !ts.Equal(now) || strings.Contains(ts.String(), "m=") {
+				t.Errorf("%T: monotonic reading not stripped: %v", s, ts)
+			}
 		}
 	}
 }

@@ -172,13 +172,13 @@ func TestCommandArgv(t *testing.T) {
 		want        []string
 	}{
 		{"zsh login", Shell{Path: "/bin/zsh", Family: FamilyPOSIX}, nil, false,
-			[]string{"-zsh", "-c", "run"}},
+			[]string{"-zsh", "-l", "-c", "run"}},
 		{"zsh interactive", Shell{Path: "/bin/zsh", Family: FamilyPOSIX}, nil, true,
-			[]string{"-zsh", "-i", "-c", "run"}},
+			[]string{"-zsh", "-l", "-i", "-c", "run"}},
 		{"posix env", Shell{Path: "/bin/bash", Family: FamilyPOSIX}, env, false,
-			[]string{"-bash", "-c", "export A=\"x\\\"y\"\nexport B=\"2\"\nrun"}},
+			[]string{"-bash", "-l", "-c", "export A=\"x\\\"y\"\nexport B=\"2\"\nrun"}},
 		{"fish env interactive", Shell{Path: "/opt/homebrew/bin/fish", Family: FamilyFish}, env, true,
-			[]string{"-fish", "-i", "-c", "set -gx A \"x\\\"y\"\nset -gx B \"2\"\nrun"}},
+			[]string{"-fish", "-l", "-i", "-c", "set -gx A \"x\\\"y\"\nset -gx B \"2\"\nrun"}},
 		{"other ignores env", Shell{Path: "/opt/homebrew/bin/nu", Family: FamilyOther}, env, false,
 			[]string{"-nu", "-c", "run"}},
 	}

@@ -127,9 +127,15 @@ func (s Shell) InlineEnv() bool {
 // command under a login shell, interactive if requested, with env applied
 // after the profile has run.
 func (s Shell) Command(command string, env map[string]string, interactive bool) (path string, argv []string) {
-	// A leading dash in argv[0] is the login convention every shell
-	// understands; -l is not universal.
+	// The leading dash in argv[0] is the login convention every shell
+	// understands, but bash only honours it for interactive shells unless
+	// it was built with NON_INTERACTIVE_LOGIN_SHELLS, which the macOS
+	// /bin/bash is not. -l covers that; csh-style shells reject it next to
+	// other arguments, so unknown shells get the dash alone.
 	argv = []string{"-" + filepath.Base(s.Path)}
+	if s.Family != FamilyOther {
+		argv = append(argv, "-l")
+	}
 	if interactive {
 		argv = append(argv, "-i")
 	}
